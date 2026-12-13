@@ -107,8 +107,6 @@ import com.plotsquared.fabric.uuid.SQLiteUUIDService;
 import com.plotsquared.fabric.uuid.SquirrelIdUUIDService;
 import com.sk89q.worldedit.WorldEdit;
 import com.sk89q.worldedit.fabric.FabricEntity;
-import me.drex.worldmanager.WorldManager;
-import me.drex.worldmanager.save.WorldManagerSavedData;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -121,6 +119,9 @@ import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -259,6 +260,11 @@ public class FabricPlatform implements ModInitializer, PlotPlatform<ServerPlayer
     @Override
     @SuppressWarnings("deprecation") // Paper deprecation
     public void onInitialize() {
+        Registry.register(
+                BuiltInRegistries.CHUNK_GENERATOR,
+                ResourceLocation.fromNamespaceAndPath("plotsquared", "plotsquared"),
+                FabricPlotGenerator.CODEC
+        );
         PlotSquaredDataAttachments dataAttachments = new PlotSquaredDataAttachments();
         this.scheduler = new CraftScheduler();
         PLATFORM = this;

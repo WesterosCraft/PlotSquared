@@ -2,11 +2,6 @@ package com.plotsquared.fabric.managers;
 
 import com.plotsquared.core.util.PlatformWorldManager;
 import com.plotsquared.fabric.FabricPlatform;
-import me.drex.worldmanager.save.WorldConfig;
-import me.drex.worldmanager.save.WorldData;
-import me.drex.worldmanager.save.WorldManagerSavedData;
-import net.minecraft.core.Holder;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Difficulty;
@@ -23,7 +18,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
-public class WorldManagerDimensionManager implements PlatformWorldManager<ServerLevel> {
+public class FantasyDimensionManager implements PlatformWorldManager<ServerLevel> {
 
     @Override
     public void initialize() {
@@ -47,23 +42,7 @@ public class WorldManagerDimensionManager implements PlatformWorldManager<Server
                         "plotsquared", worldName), worldConfig
         );
 
-        ServerLevel world = worldHandle.asWorld();
-
-        WorldManagerSavedData.getSavedData(FabricPlatform.SERVER).addWorld(
-                ResourceLocation.fromNamespaceAndPath(
-                        "plotsquared", worldName),
-                new WorldConfig(
-                        FabricPlatform.SERVER
-                                .registryAccess()
-                                .registryOrThrow(Registries.DIMENSION_TYPE)
-                                .getHolderOrThrow(BuiltinDimensionTypes.OVERWORLD),
-                        chunkGenerator,
-                        1234,
-                        true,
-                        new WorldData()
-                ), worldHandle
-        );
-        return world;
+        return worldHandle.asWorld();
     }
 
     @Override

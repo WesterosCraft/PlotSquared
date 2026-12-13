@@ -60,6 +60,10 @@ public class FabricPlotGenerator extends ChunkGenerator implements GeneratorWrap
 
     private static final Logger LOGGER = LogManager.getLogger("PlotSquared/" + FabricPlotGenerator.class.getSimpleName());
 
+    public static final MapCodec<FabricPlotGenerator> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+            Codec.STRING.fieldOf("world").forGetter(FabricPlotGenerator::getLevelName)
+    ).apply(instance, world -> (FabricPlotGenerator) PlotSquared.platform().getGenerator(world, "PlotSquared")));
+
     private final PlotAreaManager plotAreaManager;
     private final IndependentPlotGenerator plotGenerator;
     private final ChunkGenerator platformGenerator;
@@ -111,6 +115,14 @@ public class FabricPlotGenerator extends ChunkGenerator implements GeneratorWrap
         return this.plotGenerator;
     }
 
+    public PlotAreaManager getPlotAreaManager() {
+        return this.plotAreaManager;
+    }
+
+    public String getLevelName() {
+        return this.levelName;
+    }
+
     @Override
     public ChunkGenerator getPlatformGenerator() {
         return this.platformGenerator;
@@ -128,7 +140,7 @@ public class FabricPlotGenerator extends ChunkGenerator implements GeneratorWrap
 
     @Override
     protected @NotNull MapCodec<? extends ChunkGenerator> codec() {
-        return null;
+        return CODEC;
     }
 
     @Override
