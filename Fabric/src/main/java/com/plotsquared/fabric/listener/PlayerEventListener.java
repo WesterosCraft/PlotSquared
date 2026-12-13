@@ -52,6 +52,7 @@ import com.plotsquared.core.plot.flag.implementations.EditSignFlag;
 import com.plotsquared.core.plot.flag.implementations.HangingBreakFlag;
 import com.plotsquared.core.plot.flag.implementations.HangingPlaceFlag;
 import com.plotsquared.core.plot.flag.implementations.HostileInteractFlag;
+import com.plotsquared.core.plot.flag.implementations.InteractionInteractFlag;
 import com.plotsquared.core.plot.flag.implementations.ItemDropFlag;
 import com.plotsquared.core.plot.flag.implementations.KeepInventoryFlag;
 import com.plotsquared.core.plot.flag.implementations.LecternReadBookFlag;
@@ -418,7 +419,7 @@ public class PlayerEventListener {
                 if (now == null) {
                     try (final MetaDataAccess<Boolean> kickAccess =
                                  pp.accessTemporaryMetaData(PlayerMetaDataKeys.TEMPORARY_KICK)) {
-                        if (lastPlot != null && !plotListener.plotExit(pp, lastPlot) && this.tmpTeleport && !kickAccess
+                        if (lastPlot != null && !plotListener.plotExit(pp, lastPlot, null, area) && this.tmpTeleport && !kickAccess
                                 .get()
                                 .orElse(
                                         false)) {
@@ -518,7 +519,7 @@ public class PlayerEventListener {
                 if (plot == null) {
                     try (final MetaDataAccess<Boolean> kickAccess =
                                  pp.accessTemporaryMetaData(PlayerMetaDataKeys.TEMPORARY_KICK)) {
-                        if (lastPlot != null && !plotListener.plotExit(pp, lastPlot) && this.tmpTeleport && !kickAccess
+                        if (lastPlot != null && !plotListener.plotExit(pp, lastPlot, null, area) && this.tmpTeleport && !kickAccess
                                 .get()
                                 .orElse(
                                         false)) {
@@ -641,7 +642,7 @@ public class PlayerEventListener {
                     PlotArea area = location.getPlotArea();
                     if (area == null) {
                         if (lastPlot != null) {
-                            plotListener.plotExit(pp, lastPlot);
+                            plotListener.plotExit(pp, lastPlot, null, null);
                             lastPlotAccess.remove();
                         }
                         try (final MetaDataAccess<Location> lastLocationAccess =
@@ -651,7 +652,7 @@ public class PlayerEventListener {
                         return InteractionResult.PASS;
                     }
                     Plot plot = area.getPlot(location);
-                    if (plot != null) {
+                    if (plot != null && !plot.equals(lastPlot)) {
                         final boolean result = DenyTeleportFlag.allowsTeleport(pp, plot);
                         // there is one possibility to still allow teleportation:
                         // to is identical to the plot's home location, and untrusted-visit is true
@@ -664,6 +665,11 @@ public class PlayerEventListener {
                                     TranslatableCaption.of("deny.no_enter"),
                                     TagResolver.resolver("plot", Tag.inserting(Component.text(plot.toString())))
                             );
+                            return InteractionResult.FAIL;
+                        }
+                        // returns false if the player is not allowed to enter the plot (if they are denied, for example)
+                        // don't let the move event cancel the entry after teleport, but rather catch and cancel early (#4647)
+                        if (!plotListener.plotEntry(pp, plot)) {
                             return InteractionResult.FAIL;
                         }
                     }
@@ -816,32 +822,30 @@ public class PlayerEventListener {
         ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, origin, destination) -> {
             TaskManager.runTaskLater(() -> {
                 FabricPlayer pp = FabricUtil.adapt(player);
-                // Delete last location
-                Plot plot;
+                // Teleports already handle leaving and entering plots, portals and other dimension changes do not
+                final Location location = pp.getLocation();
+                final PlotArea area = location.getPlotArea();
+                final Plot plot = area == null ? null : area.getPlot(location);
+                final Plot lastPlot;
                 try (final MetaDataAccess<Plot> lastPlotAccess =
                              pp.accessTemporaryMetaData(PlayerMetaDataKeys.TEMPORARY_LAST_PLOT)) {
-                    plot = lastPlotAccess.remove();
+                    lastPlot = lastPlotAccess.get().orElse(null);
                 }
                 try (final MetaDataAccess<Location> lastLocationAccess =
                              pp.accessTemporaryMetaData(PlayerMetaDataKeys.TEMPORARY_LOCATION)) {
                     lastLocationAccess.remove();
                 }
-                if (plot != null) {
-                    plotListener.plotExit(pp, plot);
+                if (lastPlot != null && !lastPlot.equals(plot)) {
+                    plotListener.plotExit(pp, lastPlot, plot, area);
+                }
+                if (plot != null && !plot.equals(lastPlot)) {
+                    plotListener.plotEntry(pp, plot);
                 }
                 if (this.worldEdit != null) {
                     if (!pp.hasPermission(Permission.PERMISSION_WORLDEDIT_BYPASS)) {
                         if (pp.getAttribute("worldedit")) {
                             pp.removeAttribute("worldedit");
                         }
-                    }
-                }
-                Location location = pp.getLocation();
-                PlotArea area = location.getPlotArea();
-                if (location.isPlotArea()) {
-                    plot = location.getPlot();
-                    if (plot != null) {
-                        plotListener.plotEntry(pp, plot);
                     }
                 }
             }, TaskTime.seconds(3));
@@ -1871,6 +1875,11 @@ public class PlayerEventListener {
 
             if (EntityCategories.PLAYER.contains(entityType) && flagContainer
                     .getFlag(PlayerInteractFlag.class).getValue()) {
+                return InteractionResult.PASS;
+            }
+
+            if (EntityCategories.INTERACTION.contains(entityType) && flagContainer
+                    .getFlag(InteractionInteractFlag.class).getValue()) {
                 return InteractionResult.PASS;
             }
 

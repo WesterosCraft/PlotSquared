@@ -44,6 +44,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.AreaEffectCloud;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Interaction;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.TamableAnimal;
@@ -84,6 +85,7 @@ import net.minecraft.world.level.block.state.properties.WoodType;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.checkerframework.checker.index.qual.NonNegative;
@@ -573,6 +575,7 @@ public class FabricUtil extends WorldUtil {
                 allowedInterfaces.add(FireworkRocketEntity.class);
             }
             case "player" -> allowedInterfaces.add(ServerPlayer.class);
+            case "interaction" -> allowedInterfaces.add(Interaction.class);
             default -> LOGGER.error("Unknown entity category requested: {}", category);
         }
         final Set<com.sk89q.worldedit.world.entity.EntityType> types = new HashSet<>();
@@ -619,7 +622,7 @@ public class FabricUtil extends WorldUtil {
                             "end_gateway",
                             "hopper",
                             "jigsaw",
-                            "jubekox",
+                            "jukebox",
                             "lectern",
                             "note_block",
                             "black_shulker_box",
@@ -649,6 +652,14 @@ public class FabricUtil extends WorldUtil {
     }
 
     @Override
+    public boolean isSmallBlock(final @NonNull Location location) {
+        final ServerLevel level = (ServerLevel) location.getWorld().getPlatformWorld();
+        final BlockPos pos = new BlockPos(location.getX(), location.getY(), location.getZ());
+        final VoxelShape shape = level.getBlockState(pos).getShape(level, pos);
+        return shape.isEmpty() || shape.max(Direction.Axis.Y) - shape.min(Direction.Axis.Y) < 0.25;
+    }
+
+    @Override
     @NonNegative
     public int getTileEntityCount(final @NonNull String world, final @NonNull BlockVector2 chunk) {
         return Objects.requireNonNull(getWorld(world)).
@@ -656,31 +667,18 @@ public class FabricUtil extends WorldUtil {
     }
 
     @Override
-    public Set<BlockVector2> getChunkChunks(String world) {
-        Set<BlockVector2> chunks = super.getChunkChunks(world);
-        if (FabricPlatform.SERVER.isSameThread()) {
-            for (ChunkHolder chunk :
-                    Objects.requireNonNull(getWorld(world).getChunkSource().chunkMap.visibleChunkMap.values())) {
-                BlockVector2 loc = BlockVector2.at(chunk.getPos().x >> 5, chunk.getPos().z >> 5);
-                chunks.add(loc);
+    public Set<BlockVector2> getChunkChunks(final com.plotsquared.core.location.World<?> world) {
+        final Set<BlockVector2> chunks = new HashSet<>(super.getChunkChunks(world));
+        final ServerLevel level = ((FabricWorld) world).getPlatformWorld();
+        final Runnable addLoadedChunks = () -> {
+            for (final ChunkHolder chunk : level.getChunkSource().chunkMap.visibleChunkMap.values()) {
+                chunks.add(BlockVector2.at(chunk.getPos().x >> 5, chunk.getPos().z >> 5));
             }
+        };
+        if (FabricPlatform.SERVER.isSameThread()) {
+            addLoadedChunks.run();
         } else {
-            throw new RuntimeException("getChunkChunks FabricUtil NotMainThread");
-            /*
-            final Semaphore semaphore = new Semaphore(1);
-            try {
-                semaphore.acquire();
-                Bukkit.getScheduler().runTask(BukkitPlatform.getPlugin(BukkitPlatform.class), () -> {
-                    for (Chunk chunk : Objects.requireNonNull(Bukkit.getWorld(world)).getLoadedChunks()) {
-                        BlockVector2 loc = BlockVector2.at(chunk.getX() >> 5, chunk.getZ() >> 5);
-                        chunks.add(loc);
-                    }
-                    semaphore.release();
-                });
-                semaphore.acquireUninterruptibly();
-            } catch (final Exception e) {
-                e.printStackTrace();
-            }*/
+            FabricPlatform.SERVER.submit(addLoadedChunks).join();
         }
         return chunks;
     }

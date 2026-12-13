@@ -26,6 +26,7 @@ import com.plotsquared.core.plot.PlotArea;
 import com.plotsquared.core.plot.flag.implementations.DisablePhysicsFlag;
 import com.plotsquared.core.plot.flag.implementations.ExplosionFlag;
 import com.plotsquared.core.plot.flag.implementations.InvincibleFlag;
+import com.plotsquared.core.plot.flag.implementations.WeavingDeathPlace;
 import com.plotsquared.core.plot.world.PlotAreaManager;
 import com.plotsquared.core.util.EventDispatcher;
 import com.plotsquared.core.util.PlotFlagUtil;
@@ -34,9 +35,12 @@ import com.plotsquared.fabric.data.PlotSquaredDataAttachments;
 import com.plotsquared.fabric.listener.event.ExplosionPrimedEvent;
 import com.plotsquared.fabric.listener.event.FallingBlockEntityEvent;
 import com.plotsquared.fabric.listener.event.MobSpawnEvent;
+import com.plotsquared.fabric.listener.event.WeavingCobwebCallback;
 import com.plotsquared.fabric.util.FabricEntityUtil;
 import com.plotsquared.fabric.util.FabricUtil;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.DifficultyInstance;
@@ -89,6 +93,7 @@ public class EntityEventListener {
         Stimuli.global().listen(EntityDamageEvent.EVENT, this::onDamage);
         Stimuli.global().listen(EntityDamageEvent.EVENT, this::onBigBoom);
         ExplosionPrimedEvent.EVENT.register(this::onPrime);
+        WeavingCobwebCallback.EVENT.register(this::onWeavingEffect);
         Stimuli.global().listen(EntitySpawnEvent.EVENT, this::onVehicleCreate);
 
     }
@@ -150,7 +155,7 @@ public class EntityEventListener {
                     return InteractionResult.FAIL;
                 }
             }
-            case "REINFORCEMENTS", "NATURAL", "MOUNT", "PATROL", "RAID", "SHEARED", "SILVERFISH_BLOCK", "ENDER_PEARL",
+            case "REINFORCEMENTS", "NATURAL", "MOUNT", "PATROL", "RAID", "SILVERFISH_BLOCK", "ENDER_PEARL",
                     "TRAP", "VILLAGE_DEFENSE", "VILLAGE_INVASION", "BEEHIVE", "CHUNK_GEN", "NETHER_PORTAL",
                     "FROZEN", "SPELL", "DEFAULT" -> {
                 if (!area.isMobSpawning()) {
@@ -246,6 +251,25 @@ public class EntityEventListener {
             } else if (entity.getBlockStateOn().getBlock() instanceof AirBlock) {
                 entity.setAttached(PlotSquaredDataAttachments.PLOT, List.of(plot.toString()));
             }
+        }
+        return InteractionResult.PASS;
+    }
+
+    public InteractionResult onWeavingEffect(Level level, BlockPos pos) {
+        Location location = FabricUtil.adapt(GlobalPos.of(level.dimension(), pos));
+        PlotArea area = location.getPlotArea();
+        if (area == null) {
+            return InteractionResult.PASS;
+        }
+        Plot plot = location.getOwnedPlot();
+        if (plot == null) {
+            return PlotFlagUtil.isAreaRoadFlagsAndFlagEquals(area, WeavingDeathPlace.class, false)
+                    ? InteractionResult.FAIL
+                    : InteractionResult.PASS;
+        }
+        if (!plot.getFlag(WeavingDeathPlace.class)) {
+            plot.debug("Cobweb could not spawn because weaving-death-place = false");
+            return InteractionResult.FAIL;
         }
         return InteractionResult.PASS;
     }

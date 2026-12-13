@@ -201,13 +201,6 @@ public class BlockEventListener {
             Plot plot = area.getPlot(location);
             if (plot != null) {
                 if (area.notifyIfOutsideBuildArea(pp, location.getY())) {
-                    pp.sendMessage(
-                            TranslatableCaption.of("height.height_limit"),
-                            TagResolver.builder()
-                                    .tag("minheight", Tag.inserting(Component.text(area.getMinBuildHeight())))
-                                    .tag("maxheight", Tag.inserting(Component.text(area.getMaxBuildHeight())))
-                                    .build()
-                    );
                     return InteractionResult.FAIL;
                 }
                 if (!plot.hasOwner()) {
@@ -414,13 +407,6 @@ public class BlockEventListener {
                         return false;
                     }
                 } else if (area.notifyIfOutsideBuildArea(plotPlayer, location.getY())) {
-                    plotPlayer.sendMessage(
-                            TranslatableCaption.of("height.height_limit"),
-                            TagResolver.builder()
-                                    .tag("minheight", Tag.inserting(Component.text(area.getMinBuildHeight())))
-                                    .tag("maxheight", Tag.inserting(Component.text(area.getMaxBuildHeight())))
-                                    .build()
-                    );
                     return false;
                 }
                 if (!plot.hasOwner()) {

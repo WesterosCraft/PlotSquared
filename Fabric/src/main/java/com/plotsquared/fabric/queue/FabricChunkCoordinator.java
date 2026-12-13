@@ -14,19 +14,25 @@ import com.sk89q.worldedit.math.BlockVector2;
 import com.sk89q.worldedit.world.World;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.TicketType;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import org.checkerframework.checker.nullness.qual.NonNull;
 
 import java.util.Collection;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Queue;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
 public final class FabricChunkCoordinator extends ChunkCoordinator {
+
+    private static final Logger LOGGER = LogManager.getLogger("PlotSquared/" + FabricChunkCoordinator.class.getSimpleName());
 
     private final List<ProgressSubscriber> progressSubscribers = new LinkedList<>();
 
@@ -42,6 +48,7 @@ public final class FabricChunkCoordinator extends ChunkCoordinator {
     private final AtomicInteger expectedSize;
     private final AtomicInteger loadingChunks = new AtomicInteger();
     private final boolean forceSync;
+    private final boolean shouldGen;
 
     private int batchSize;
     private PlotSquaredTask task;
@@ -59,7 +66,8 @@ public final class FabricChunkCoordinator extends ChunkCoordinator {
             @Assisted final @NonNull Consumer<Throwable> throwableConsumer,
             @Assisted("unloadAfter") final boolean unloadAfter,
             @Assisted final @NonNull Collection<ProgressSubscriber> progressSubscribers,
-            @Assisted("forceSync") final boolean forceSync
+            @Assisted("forceSync") final boolean forceSync,
+            @Assisted("shouldGen") final boolean shouldGen
     ) {
         this.requestedChunks = new LinkedBlockingQueue<>(requestedChunks);
         this.availableChunks = new LinkedBlockingQueue<>();
@@ -74,6 +82,7 @@ public final class FabricChunkCoordinator extends ChunkCoordinator {
         this.serverLevel = FabricUtil.getWorld(world.getNameUnsafe());
         this.progressSubscribers.addAll(progressSubscribers);
         this.forceSync = forceSync;
+        this.shouldGen = shouldGen;
     }
 
     @Override
@@ -199,6 +208,11 @@ public final class FabricChunkCoordinator extends ChunkCoordinator {
                         }
                     });*/
             final BlockVector2 finalChunk = chunk;
+            if (!shouldGen && !isGenerated(chunk)) {
+                loadingChunks.decrementAndGet();
+                this.expectedSize.decrementAndGet();
+                continue;
+            }
             serverLevel.getChunkSource()
                     .getChunkFuture(chunk.x(), chunk.z(), ChunkStatus.FULL, true)
                     .whenComplete((chunkObject, throwable) -> {
@@ -235,6 +249,25 @@ public final class FabricChunkCoordinator extends ChunkCoordinator {
                             }
                         }
                     });
+        }
+    }
+
+    /**
+     * Check if a chunk is loaded or fully generated on disk, i.e. if it can be loaded without generating it
+     */
+    private boolean isGenerated(final @NonNull BlockVector2 chunk) {
+        if (serverLevel.getChunkSource().getChunkNow(chunk.x(), chunk.z()) != null) {
+            return true;
+        }
+        try {
+            return serverLevel.getChunkSource().chunkMap
+                    .read(new ChunkPos(chunk.x(), chunk.z()))
+                    .join()
+                    .map(tag -> ChunkStatus.byName(tag.getString("Status")) == ChunkStatus.FULL)
+                    .orElse(false);
+        } catch (final CompletionException e) {
+            LOGGER.error("Failed to read chunk {}", chunk, e);
+            return false;
         }
     }
 

@@ -33,7 +33,8 @@
     "ServerLevelMixin",
     "ServerPlayerMixin",
     "SpongeBlockMixin",
-    "ThrownPotionMixin"
+    "ThrownPotionMixin",
+    "WeavingMobEffectMixin"
   ],
   "client" : [
   ],

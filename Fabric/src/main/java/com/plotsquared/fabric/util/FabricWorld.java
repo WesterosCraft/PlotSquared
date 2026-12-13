@@ -3,11 +3,15 @@ package com.plotsquared.fabric.util;
 import com.google.common.collect.Maps;
 import com.plotsquared.core.location.World;
 import com.plotsquared.fabric.FabricPlatform;
+import net.kyori.adventure.key.Key;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.dimension.DimensionType;
+import net.minecraft.world.level.storage.LevelResource;
 import org.checkerframework.checker.nullness.qual.NonNull;
 
+import java.nio.file.Path;
 import java.util.Map;
 
 public class FabricWorld implements World<ServerLevel> {
@@ -100,6 +104,22 @@ public class FabricWorld implements World<ServerLevel> {
     @Override
     public int getMaxHeight() {
         return getMaxWorldHeight(this.getPlatformWorld()) - 1;
+    }
+
+    /**
+     * Fabric dimensions live below the save folder ({@code dimensions/<namespace>/<path>}), not next to it like Bukkit worlds.
+     */
+    @Override
+    public @NonNull Path getWorldFolder() {
+        return DimensionType
+                .getStorageFolder(this.world, FabricPlatform.SERVER.getWorldPath(LevelResource.ROOT))
+                .normalize();
+    }
+
+    @Override
+    @SuppressWarnings("PatternValidation")
+    public @NonNull Key key() {
+        return Key.key(this.world.location().getNamespace(), this.world.location().getPath());
     }
 
     @Override

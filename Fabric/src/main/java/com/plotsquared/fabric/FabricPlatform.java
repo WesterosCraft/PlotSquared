@@ -64,6 +64,7 @@ import com.plotsquared.core.setup.PlotAreaBuilder;
 import com.plotsquared.core.setup.SettingsNodesWrapper;
 import com.plotsquared.core.util.EventDispatcher;
 import com.plotsquared.core.util.FileUtils;
+import com.plotsquared.core.util.MinecraftVersion;
 import com.plotsquared.core.util.PlatformWorldManager;
 import com.plotsquared.core.util.PlayerManager;
 import com.plotsquared.core.util.SetupUtils;
@@ -231,18 +232,28 @@ public class FabricPlatform implements ModInitializer, PlotPlatform<ServerPlayer
     }
 
     @Override
+    public MinecraftVersion minecraftVersion() {
+        return MinecraftVersion.current();
+    }
+
+    @Override
     public int versionMinHeight() {
-        return serverVersion()[1] >= 18 ? -64 : 0;
+        return minecraftVersion().isNewerOrEqualThan(MinecraftVersion.CAVES_AND_CLIFFS_2) ? -64 : 0;
     }
 
     @Override
     public int versionMaxHeight() {
-        return serverVersion()[1] >= 18 ? 319 : 255;
+        return minecraftVersion().isNewerOrEqualThan(MinecraftVersion.CAVES_AND_CLIFFS_2) ? 319 : 255;
     }
 
     @Override
     public @NonNull String serverImplementation() {
         return SERVER.getServerVersion();
+    }
+
+    @Override
+    public @NonNull String serverBrand() {
+        return SERVER.getServerModName();
     }
 
     @Override

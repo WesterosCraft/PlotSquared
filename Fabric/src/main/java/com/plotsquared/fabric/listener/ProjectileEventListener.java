@@ -27,6 +27,7 @@ import com.plotsquared.core.plot.PlotArea;
 import com.plotsquared.core.plot.PlotHandler;
 import com.plotsquared.core.plot.flag.implementations.FishingFlag;
 import com.plotsquared.core.plot.flag.implementations.ProjectilesFlag;
+import com.plotsquared.core.plot.flag.implementations.WindChargeFlag;
 import com.plotsquared.core.plot.world.PlotAreaManager;
 import com.plotsquared.core.util.PlotFlagUtil;
 import com.plotsquared.fabric.util.FabricUtil;
@@ -37,6 +38,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.projectile.windcharge.AbstractWindCharge;
 import net.minecraft.world.entity.projectile.ThrownPotion;
 import net.minecraft.world.item.SplashPotionItem;
 import net.minecraft.world.phys.BlockHitResult;
@@ -142,6 +144,17 @@ public class ProjectileEventListener {
         }
     }
 */
+    private static boolean isWindChargeAllowed(PlotPlayer<?> player, PlotArea area, Plot plot) {
+        if (plot == null) {
+            return !PlotFlagUtil.isAreaRoadFlagsAndFlagEquals(area, WindChargeFlag.class, false);
+        }
+        if (plot.isAdded(player.getUUID()) || plot.getFlag(WindChargeFlag.class)) {
+            return true;
+        }
+        plot.debug("Could not update blocks by wind charge because wind-charge = false");
+        return false;
+    }
+
     public InteractionResult onProjectileHit(Projectile entity, BlockHitResult blockHitResult) {
         Location location = FabricUtil.adapt(GlobalPos.of(entity.level().dimension(), entity.blockPosition()));
         if (!this.plotAreaManager.hasPlotArea(location.getWorldName())) {
@@ -171,6 +184,10 @@ public class ProjectileEventListener {
             }
 
             PlotPlayer<?> pp = FabricUtil.adapt((ServerPlayer) shooter);
+            if (entity instanceof AbstractWindCharge && !isWindChargeAllowed(pp, area, area.getOwnedPlot(location))) {
+                entity.remove(Entity.RemovalReason.DISCARDED);
+                return InteractionResult.FAIL;
+            }
             if (plot == null) {
                 if (!PlotFlagUtil.isAreaRoadFlagsAndFlagEquals(area, ProjectilesFlag.class, true) && !pp.hasPermission(
                         Permission.PERMISSION_ADMIN_PROJECTILE_UNOWNED
