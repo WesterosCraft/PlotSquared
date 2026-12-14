@@ -294,10 +294,11 @@ public class BlockEventListener {
     }
 
     /**
-     * Whether Axiom may tick a block for this player. Unlike the other Axiom checks this never messages the player,
-     * because tick selections usually include a lot of air outside the build height.
+     * Whether this player may change something at this position with Axiom, for edits that don't place a block (ticking
+     * blocks, entities). Unlike the block and biome checks this never messages the player, because a selection can
+     * include a lot of positions outside the build height.
      */
-    public boolean canTickAxiom(ServerPlayer player, ServerLevel world, BlockPos pos) {
+    public boolean canEditAxiom(ServerPlayer player, ServerLevel world, BlockPos pos) {
         Location location = FabricUtil.adapt(GlobalPos.of(world.dimension(), pos));
         PlotArea area = location.getPlotArea();
         if (area == null) {

@@ -4,6 +4,8 @@
   "package" : "com.plotsquared.fabric.listener.mixin",
   "compatibilityLevel" : "JAVA_21",
   "mixins" : [
+    "AxiomServerboundDeleteEntityMixin",
+    "AxiomServerboundManipulateEntityMixin",
     "AxiomServerboundSetBlockPacketMixin",
     "AxiomServerboundSetBufferPacketMixin",
     "AxiomServerboundSpawnEntityMixin",

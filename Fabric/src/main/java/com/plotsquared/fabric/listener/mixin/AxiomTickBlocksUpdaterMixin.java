@@ -18,7 +18,7 @@ public class AxiomTickBlocksUpdaterMixin {
     @Inject(method = "accept(III)V", at = @At("HEAD"), cancellable = true, remap = false)
     private void plotsquared$skipDeniedBlocks(int x, int y, int z, CallbackInfo ci) {
         ServerPlayer player = AxiomTickContext.player;
-        if (player != null && !FabricPlatform.PLATFORM.blockEventListener.canTickAxiom(
+        if (player != null && !FabricPlatform.PLATFORM.blockEventListener.canEditAxiom(
                 player, player.serverLevel(), new BlockPos(x, y, z))) {
             ci.cancel();
         }
