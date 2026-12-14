@@ -21,7 +21,8 @@
     "fabricloader": ">=${loader_version}",
     "fabric": "*",
     "minecraft": "${minecraft_version}",
-    "worldedit": "*"
+    "worldedit": "*",
+    "axiom": ">=6.2.1"
   },
   "accessWidener": "plotsquared-fabric.accessWidener",
   "custom" : {

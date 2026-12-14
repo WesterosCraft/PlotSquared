@@ -1,7 +1,7 @@
 import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
 
 plugins {
-    id 'fabric-loom' version '1.17.21'
+    id 'fabric-loom' version '1.19.7'
     id 'maven-publish'
 }
 
@@ -138,7 +138,7 @@ dependencies {
     modCompileOnlyApi("maven.modrinth:melius-worldmanager:1.4.4+1.21.1")
     modCompileOnlyApi("xyz.nucleoid:fantasy:0.6.4+1.21")
     modCompileOnlyApi("maven.modrinth:rCEje2Lt:bTyKGlcm")
-    modCompileOnlyApi("maven.modrinth:N6n5dqoA:6BFd0w5s")
+    modCompileOnlyApi("maven.modrinth:N6n5dqoA:J4zMEDdi")
     implementation(include(libs.squirrelid.get())) {transitive = false}
     implementation(include(libs.arkitektonika.get()))
     implementation(include(libs.paster.get()))

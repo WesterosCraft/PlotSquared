@@ -26,6 +26,11 @@ How it works:
 - This is a fork of JayemCeekay's Fabric port, which forks upstream. Upstream
   `main` is merged in from time to time and the Fabric module adapted.
 - Versions: `mod_version` and others in `gradle.properties`.
+- Needs Axiom 6.2.1 or newer. The `Axiom*` mixins only remove changes a player
+  may not make and leave the rest to Axiom. Recheck them on every Axiom update,
+  and look for new packets that change the world.
+- Run Gradle with Java 25 (Loom 1.19 needs it to read Axiom 6.2.1). The jar
+  still targets Java 21.
 
 ## Docs and links
 

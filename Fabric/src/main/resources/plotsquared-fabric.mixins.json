@@ -7,6 +7,8 @@
     "AxiomServerboundSetBlockPacketMixin",
     "AxiomServerboundSetBufferPacketMixin",
     "AxiomServerboundSpawnEntityMixin",
+    "AxiomServerboundTickBlocksMixin",
+    "AxiomTickBlocksUpdaterMixin",
     "BaseFireBlockMixin",
     "BoatMixin",
     "BucketItemMixin",

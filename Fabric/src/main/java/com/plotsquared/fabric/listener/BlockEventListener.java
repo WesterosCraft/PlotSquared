@@ -293,6 +293,34 @@ public class BlockEventListener {
         return InteractionResult.PASS;
     }
 
+    /**
+     * Whether Axiom may tick a block for this player. Unlike the other Axiom checks this never messages the player,
+     * because tick selections usually include a lot of air outside the build height.
+     */
+    public boolean canTickAxiom(ServerPlayer player, ServerLevel world, BlockPos pos) {
+        Location location = FabricUtil.adapt(GlobalPos.of(world.dimension(), pos));
+        PlotArea area = location.getPlotArea();
+        if (area == null) {
+            return true;
+        }
+        FabricPlayer pp = FabricUtil.adapt(player);
+        Plot plot = area.getPlot(location);
+        if (plot == null) {
+            return pp.hasPermission(Permission.PERMISSION_ADMIN_BUILD_ROAD);
+        }
+        if (!area.buildRangeContainsY(location.getY())
+                && !pp.hasPermission(Permission.PERMISSION_ADMIN_BUILD_HEIGHT_LIMIT)) {
+            return false;
+        }
+        if (!plot.hasOwner()) {
+            return pp.hasPermission(Permission.PERMISSION_ADMIN_BUILD_UNOWNED);
+        }
+        if (!plot.isAdded(pp.getUUID()) || (Settings.Done.RESTRICT_BUILDING && DoneFlag.isDone(plot))) {
+            return pp.hasPermission(Permission.PERMISSION_ADMIN_BUILD_OTHER);
+        }
+        return true;
+    }
+
     public InteractionResult blockCreateAxiom(
             ServerPlayer player, ServerLevel world, BlockPos pos, BlockState state,
             @Nullable UseOnContext context
