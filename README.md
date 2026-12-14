@@ -1,3 +1,14 @@
+# PlotSquared for Fabric (WesterosCraft)
+
+A Fabric 1.21.1 port of PlotSquared (server only), used for the [WesterosCraft plot world](https://westeroscraft.com/docs/building/plot-world). The Fabric platform is in `Fabric/`; `Core/` is upstream's shared code. Needs WorldEdit (WesterosCraft runs FAWE-Fabric). Not published on Modrinth.
+
+- Docs: [PlotSquared wiki](https://intellectualsites.gitbook.io/plotsquared/)
+- Agent and contributor notes: [AGENTS.md](AGENTS.md)
+
+The upstream README follows.
+
+---
+
 <p align="center">
     <img src="https://raw.githubusercontent.com/IntellectualSites/Assets/main/plugins/PlotSquared/PlotSquared.svg" width="250">
 </p>
