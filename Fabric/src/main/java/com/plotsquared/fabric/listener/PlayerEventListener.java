@@ -1502,6 +1502,10 @@ public class PlayerEventListener {
     }*/
 
     public InteractionResult onBucketEmpty(Player player, Level level, BlockPos blockPos, BlockHitResult hitResult) {
+        // Dispensers empty buckets with no player and no hit result.
+        if (player == null || hitResult == null) {
+            return InteractionResult.PASS;
+        }
         if (player.getUseItem().getItem() instanceof BucketItem bucketItem && player instanceof ServerPlayer serverPlayer) {
             Direction direction = hitResult.getDirection();
             // Note: a month after Bukkit 1.14.4 released, they added the API method
